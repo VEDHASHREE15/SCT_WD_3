@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Modern Tic Tac Toe - Sunset Theme</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(to bottom, #3a0ca3, #f72585);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      color: #fff7f0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    body::before {
+      content: '';
+      position: absolute;
+      width: 200%;
+      height: 200%;
+      background: url('https://www.transparenttextures.com/patterns/stardust.png') repeat;
+      animation: moveStars 60s linear infinite;
+      opacity: 0.06;
+      z-index: 0;
+    }
+
+    @keyframes moveStars {
+      0% { transform: translate(0, 0); }
+      100% { transform: translate(-50%, -50%); }
+    }
+
+    h1 {
+      font-size: 2.8rem;
+      margin-bottom: 10px;
+      text-shadow: 0 0 15px rgba(255, 214, 165, 0.8);
+      z-index: 1;
+    }
+
+    #game-status {
+      font-size: 1.4rem;
+      margin-bottom: 20px;
+      color: #ffe8a3;
+      text-shadow: 0 0 6px #ffd27f;
+      z-index: 1;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 110px);
+      grid-template-rows: repeat(3, 110px);
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 20px;
+      border-radius: 20px;
+      box-shadow: 0 0 20px rgba(255, 165, 105, 0.25);
+      z-index: 1;
+    }
+
+    .cell {
+      background: rgba(255, 153, 102, 0.1);
+      border: 2px solid rgba(255, 153, 102, 0.4);
+      backdrop-filter: blur(8px);
+      color: #fffaf5;
+      font-size: 2.5rem;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 15px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .cell:hover {
+      background: rgba(255, 204, 153, 0.25);
+      transform: scale(1.05);
+      box-shadow: 0 0 10px rgba(255, 204, 153, 0.4);
+    }
+
+    .cell.disabled {
+      pointer-events: none;
+      opacity: 0.6;
+    }
+
+    #restart {
+      margin-top: 30px;
+      padding: 12px 30px;
+      font-size: 1.1rem;
+      background: linear-gradient(135deg, #ffb86b, #ff9e6b);
+      color: #2e0a14;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(255, 204, 153, 0.4);
+      display: none;
+      transition: all 0.3s ease;
+      z-index: 1;
+    }
+
+    #restart:hover {
+      background: linear-gradient(135deg, #ffa56b, #ff7b6b);
+    }
+
+    .center-message {
+      font-size: 2rem;
+      font-weight: bold;
+      margin-top: 25px;
+      color: #ffdf91;
+      text-shadow: 0 0 10px #ffd27f;
+      text-align: center;
+      z-index: 1;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    @media (max-width: 500px) {
+      .board {
+        grid-template-columns: repeat(3, 80px);
+        grid-template-rows: repeat(3, 80px);
+        gap: 10px;
+      }
+
+      .cell {
+        font-size: 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Tic Tac Toe</h1>
+  <div id="game-status">Player X's turn</div>
+
+  <div class="board" id="board">
+    <div class="cell" data-cell></div>
+    <div class="cell" data-cell></div>
+    <div class="cell" data-cell></div>
+    <div class="cell" data-cell></div>
+    <div class="cell" data-cell></div>
+    <div class="cell" data-cell></div>
+    <div class="cell" data-cell></div>
+    <div class="cell" data-cell></div>
+    <div class="cell" data-cell></div>
+  </div>
+
+  <div class="center-message hidden" id="winner-message"></div>
+  <button id="restart">Restart Game</button>
+
+  <script>
+    const cells = document.querySelectorAll('[data-cell]');
+    const board = document.getElementById('board');
+    const statusText = document.getElementById('game-status');
+    const restartBtn = document.getElementById('restart');
+    const winnerMessage = document.getElementById('winner-message');
+
+    let currentPlayer = 'X';
+    let gameActive = true;
+
+    const winPatterns = [
+      [0,1,2], [3,4,5], [6,7,8],
+      [0,3,6], [1,4,7], [2,5,8],
+      [0,4,8], [2,4,6]
+    ];
+
+    function startGame() {
+      currentPlayer = 'X';
+      gameActive = true;
+      statusText.textContent = `Player ${currentPlayer}'s turn`;
+      cells.forEach(cell => {
+        cell.textContent = '';
+        cell.classList.remove('disabled');
+      });
+      board.classList.remove('hidden');
+      winnerMessage.classList.add('hidden');
+      restartBtn.style.display = 'none';
+    }
+
+    function checkWinner() {
+      return winPatterns.some(pattern => {
+        const [a, b, c] = pattern;
+        return (
+          cells[a].textContent === currentPlayer &&
+          cells[b].textContent === currentPlayer &&
+          cells[c].textContent === currentPlayer
+        );
+      });
+    }
+
+    function checkDraw() {
+      return [...cells].every(cell => cell.textContent !== '');
+    }
+
+    function endGame(message) {
+      statusText.textContent = '';
+      winnerMessage.textContent = message;
+      winnerMessage.classList.remove('hidden');
+      board.classList.add('hidden');
+      restartBtn.style.display = 'inline-block';
+      gameActive = false;
+    }
+
+    function handleClick(e) {
+      const cell = e.target;
+      if (!gameActive || cell.textContent !== '') return;
+
+      cell.textContent = currentPlayer;
+      cell.classList.add('disabled');
+
+      if (checkWinner()) {
+        endGame(`🎉 Player ${currentPlayer} Wins!`);
+      } else if (checkDraw()) {
+        endGame(`It's a Draw! 🤝`);
+      } else {
+        currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+        statusText.textContent = `Player ${currentPlayer}'s turn`;
+      }
+    }
+
+    cells.forEach(cell => cell.addEventListener('click', handleClick));
+    restartBtn.addEventListener('click', startGame);
+
+    startGame();
+  </script>
+</body>
+</html>
